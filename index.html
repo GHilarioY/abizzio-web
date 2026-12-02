@@ -311,7 +311,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
      <label class="check"><input type="checkbox" name="acepto" value="Sí">Acepto que Abizzio use mis respuestas para diseñar el proyecto y me contacte. No compartimos tus datos con nadie.</label>
     </div>
 
-    <input type="hidden" name="utm_source"><input type="hidden" name="utm_medium"><input type="hidden" name="utm_campaign">
+    <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><input type="hidden" name="utm_source"><input type="hidden" name="utm_medium"><input type="hidden" name="utm_campaign">
     <div class="nav2">
      <button type="button" class="btn ghost" id="back">← Atrás</button>
      <p class="err" id="err" role="alert"></p>
@@ -469,8 +469,15 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   data.fecha = new Date().toISOString();
   go.disabled = true; go.textContent = 'Enviando...';
   let ok = true;
-  if (ENDPOINT) { try { const r = await fetch(ENDPOINT, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body:JSON.stringify(data)}); ok = r.ok; } catch (e) { ok = false; } }
-  if (!ok) { go.disabled = false; go.textContent = 'Enviar mi diseño'; err.textContent = 'No pudimos enviar tus respuestas. Revisa tu conexión e inténtalo otra vez.'; return; }
+  let why = '';
+  if (ENDPOINT) {
+   try {
+    const r = await fetch(ENDPOINT, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body:JSON.stringify(data)});
+    ok = r.ok;
+    if (!ok) { try { const j = await r.json(); why = (j.errors || []).map(e => e.message).join(' ') || j.error || ''; } catch (e) {} console.error('Formspree', r.status, why); }
+   } catch (e) { ok = false; why = 'sin conexión'; }
+  }
+  if (!ok) { go.disabled = false; go.textContent = 'Enviar mi diseño'; err.textContent = 'No pudimos enviar tus respuestas. Inténtalo otra vez en un momento.' + (why ? ' (Detalle: ' + why + ')' : ''); return; }
   const c = CABS.find(x => x.id === data.cabana) || CABS[0];
   document.getElementById('tImg').src = 'img/' + c.img + '.webp';
   document.getElementById('tTitle').textContent = 'Cabaña ' + c.id;
