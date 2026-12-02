@@ -446,6 +446,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   () => {
    const em = f.elements.email.value.trim(), wa = f.elements.whatsapp.value.trim();
    if (f.elements.fundador.checked && !em && !wa) return 'Para ser Fundador, déjanos tu WhatsApp o correo.';
+   if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return 'Revisa tu correo: parece que no está completo (ejemplo: nombre@gmail.com).';
    if ((em || wa) && !f.elements.acepto.checked) return 'Para dejarnos tu contacto, marca la casilla de aceptación.';
    return '';
   }
@@ -472,7 +473,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   let why = '';
   if (ENDPOINT) {
    try {
-    const fd = new FormData(); for (const k in data) if (k !== '_gotcha' || data[k]) fd.append(k, data[k]); fd.append('_subject', 'Nueva respuesta Abizzio: ' + (data.cabana || ''));
+    const fd = new FormData(); for (const k in data) if (data[k] !== '' || k === 'cabana') fd.append(k, data[k]); fd.append('_subject', 'Nueva respuesta Abizzio: ' + (data.cabana || ''));
     const r = await fetch(ENDPOINT, {method:'POST', headers:{'Accept':'application/json'}, body:fd});
     ok = r.ok;
     if (!ok) { try { const j = await r.json(); why = (j.errors || []).map(e => e.message).join(' ') || j.error || ''; } catch (e) {} console.error('Formspree', r.status, why); }
