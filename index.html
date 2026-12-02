@@ -154,6 +154,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 .fields input,.fields textarea{min-height:50px;padding:12px 16px;border-radius:14px;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font:16px Manrope,system-ui,sans-serif}
 .fields input::placeholder,.fields textarea::placeholder{color:#a9b5ab}
 .fields textarea{min-height:90px;resize:vertical}
+.fields input.bad,.fields textarea.bad{border-color:#ffb37a;background:rgba(255,160,90,.12)}
 .check{display:flex;gap:12px;align-items:flex-start;cursor:pointer;font-size:15px;margin-top:14px;color:#e8e1d4}
 .check input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--gold)}
 .founder{margin-top:20px;border-radius:20px;padding:18px 20px;background:linear-gradient(135deg,rgba(243,214,154,.18),rgba(226,180,95,.08));border:1px solid rgba(243,214,154,.35)}
@@ -263,7 +264,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
      <h3>¿Dónde la imaginas?</h3>
      <p class="hint">Empezamos en la selva alta, pero queremos saber tu preferencia.</p>
      <div class="tiles" id="placeTiles"></div>
-     <div class="fields" id="otherBox" hidden><label class="full">¿Dónde te gustaría?<input type="text" name="lugar_otro" id="lugarOtro" placeholder="Por ejemplo: Cusco, frente a un nevado, una laguna en Huaraz..."></label></div>
+     <div class="fields" id="otherBox" hidden><label class="full">¿Dónde te gustaría?<input type="text" name="lugar_otro" id="lugarOtro" placeholder="Por ejemplo: Cusco, frente a un nevado, una laguna en Huaraz..." maxlength="120"></label></div>
     </div>
 
     <div class="pane" data-name="Lo esencial">
@@ -292,17 +293,17 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
      <div class="chips" id="nights"></div>
      <p class="sub3">¿Cómo nos conociste?</p>
      <div class="chips" id="src"></div>
-     <div class="fields"><label class="full">¿Desde dónde viajarías?<input type="text" name="ciudad" placeholder="Ciudad y país" autocomplete="address-level2"></label></div>
+     <div class="fields"><label class="full">¿Desde dónde viajarías?<input type="text" name="ciudad" placeholder="Ciudad y país" autocomplete="address-level2" maxlength="80"></label></div>
     </div>
 
     <div class="pane" data-name="Fundadores">
      <h3>Último paso: únete a los Fundadores</h3>
      <p class="hint">Déjanos tu contacto si quieres enterarte primero. Es opcional.</p>
      <div class="fields">
-      <label>Nombre<input type="text" name="nombre" autocomplete="given-name"></label>
-      <label>WhatsApp<input type="tel" name="whatsapp" placeholder="+51 ..." autocomplete="tel"></label>
-      <label class="full">Correo<input type="email" name="email" autocomplete="email"></label>
-      <label class="full">¿Algo que te encantaría que tenga tu cabaña?<textarea name="comentario" placeholder="Cuéntanos tu idea"></textarea></label>
+      <label>Nombre<input type="text" name="nombre" autocomplete="given-name" maxlength="60"></label>
+      <label>WhatsApp<input type="tel" name="whatsapp" placeholder="+51 987 654 321" autocomplete="tel" inputmode="tel" maxlength="20"></label>
+      <label class="full">Correo<input type="email" name="email" autocomplete="email" inputmode="email" maxlength="100" placeholder="nombre@gmail.com"></label>
+      <label class="full">¿Algo que te encantaría que tenga tu cabaña?<textarea name="comentario" placeholder="Cuéntanos tu idea" maxlength="600"></textarea></label>
      </div>
      <div class="founder">
       <label class="check"><input type="checkbox" name="fundador" value="Sí">Quiero ser Fundador de Abizzio</label>
@@ -437,16 +438,22 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
  const panes = [...f.querySelectorAll('.pane')];
  const back = document.getElementById('back'), go = document.getElementById('go'), err = document.getElementById('err');
  let i = 0;
+ const TXT = /[A-Za-zÀ-ÿñÑ]{3,}/;
+ const bad = (name, msg) => { const el = f.elements[name]; if (el) { el.classList.add('bad'); el.setAttribute('aria-invalid', 'true'); el.focus(); } return msg; };
+ f.addEventListener('input', e => { if (e.target.classList.contains('bad')) { e.target.classList.remove('bad'); e.target.removeAttribute('aria-invalid'); err.textContent = ''; } });
  const need = [
   () => f.querySelector('[name=cabana]:checked') ? '' : 'Elige una cabaña para seguir.',
-  () => { const l = f.querySelector('[name=lugar]:checked'); if (!l) return 'Elige un lugar para seguir.'; if (l.value === 'Otro' && !f.elements.lugar_otro.value.trim()) return 'Cuéntanos qué lugar imaginas.'; return ''; },
+  () => { const l = f.querySelector('[name=lugar]:checked'); if (!l) return 'Elige un lugar para seguir.'; if (l.value === 'Otro') { const t = f.elements.lugar_otro.value.trim(); if (!t) return bad('lugar_otro', 'Cuéntanos qué lugar imaginas.'); if (!TXT.test(t)) return bad('lugar_otro', 'Escribe el nombre de un lugar (al menos 3 letras).'); } return ''; },
   () => '',
   () => Number(pc.value) <= Number(pj.value) ? 'Revisa los precios: el caro debe ser mayor que el justo.' : '',
-  () => !f.querySelector('[name=con_quien]:checked') ? 'Cuéntanos con quién irías.' : (!f.querySelector('[name=noches]:checked') ? 'Elige cuántas noches.' : ''),
+  () => { if (!f.querySelector('[name=con_quien]:checked')) return 'Cuéntanos con quién irías.'; if (!f.querySelector('[name=noches]:checked')) return 'Elige cuántas noches.'; const c = f.elements.ciudad.value.trim(); if (c && !TXT.test(c)) return bad('ciudad', 'Escribe una ciudad válida (por ejemplo: Lima, Perú).'); return ''; },
   () => {
-   const em = f.elements.email.value.trim(), wa = f.elements.whatsapp.value.trim();
-   if (f.elements.fundador.checked && !em && !wa) return 'Para ser Fundador, déjanos tu WhatsApp o correo.';
-   if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return 'Revisa tu correo: parece que no está completo (ejemplo: nombre@gmail.com).';
+   const nm = f.elements.nombre.value.trim(), em = f.elements.email.value.trim(), wa = f.elements.whatsapp.value.trim(), cm = f.elements.comentario.value.trim();
+   if (nm && !/^[A-Za-zÀ-ÿñÑ' .-]{2,60}$/.test(nm)) return bad('nombre', 'Escribe tu nombre solo con letras.');
+   if (wa) { const d = wa.replace(/[\s().-]/g, ''); if (!/^\+?\d{7,15}$/.test(d)) return bad('whatsapp', 'Revisa tu WhatsApp: solo números, con código de país (ejemplo: +51 987 654 321).'); if (/^\d{9}$/.test(d) && d[0] === '9') f.elements.whatsapp.value = '+51 ' + d; }
+   if (em && !/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(em)) return bad('email', 'Revisa tu correo: parece que no está completo (ejemplo: nombre@gmail.com).');
+   if (cm && !/[A-Za-zÀ-ÿñÑ]{2,}/.test(cm)) return bad('comentario', 'Tu comentario no se entiende; cuéntanos tu idea con palabras.');
+   if (f.elements.fundador.checked && !em && !wa) return bad(wa ? 'email' : 'whatsapp', 'Para ser Fundador, déjanos tu WhatsApp o correo.');
    if ((em || wa) && !f.elements.acepto.checked) return 'Para dejarnos tu contacto, marca la casilla de aceptación.';
    return '';
   }
