@@ -11,7 +11,8 @@
 <link rel="preload" as="image" href="img/palafito.webp" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;500;700&family=Manrope:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;500;700&family=Manrope:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;500;700&family=Manrope:wght@400;500;700&display=swap"></noscript>
 <style>
 /* VOICE: susurrado, cinematográfico, premium; una invitación a entrar al paisaje.
    IDEA: un recorrido de cine: la niebla se abre y cada cabaña aparece como una toma, con su propio sonido.
@@ -24,6 +25,7 @@ html{scroll-behavior:auto}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:Outfit,Manrope,sans-serif;font-weight:200;line-height:1;letter-spacing:-.03em;margin:0;text-wrap:balance}
 p{margin:0}
+[hidden]{display:none!important}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:4px}
 #gl,#fallback{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
@@ -115,6 +117,78 @@ footer{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:s
 .cur.big{width:64px;height:64px;margin:-32px 0 0 -32px;background:rgba(243,214,154,.12)}
 @media (hover:hover) and (pointer:fine){.cur{display:block}}
 
+
+/* formulario inmersivo */
+body.tripping{overflow:hidden}
+body.tripping .idx,body.tripping .prog,body.tripping .top .cta{display:none}
+body.tripping main,body.tripping .end,body.tripping footer{visibility:hidden}
+.trip{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s;background:linear-gradient(90deg,rgba(5,12,8,.78),rgba(5,12,8,.45) 60%,rgba(5,12,8,.25))}
+.trip.open{opacity:1;visibility:visible;transition:opacity .8s}
+.trip-head{display:flex;align-items:center;gap:18px;padding:88px max(6vw,20px) 0}
+.steps{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.steps i{height:2px;background:rgba(255,255,255,.14);position:relative;overflow:hidden}
+.steps i::after{content:"";position:absolute;inset:0;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.steps i.on::after{transform:none}
+.close{width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);color:var(--ink);font-size:22px;line-height:1}
+.trip-meta{display:flex;justify-content:space-between;padding:12px max(6vw,20px) 0;font-size:13.5px;color:var(--soft)}
+.trip-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:clamp(20px,4vh,48px) max(6vw,20px) 24px}
+.q{max-width:980px;display:none}
+.q.on{display:block}
+.q.leave{display:block;opacity:0;transform:translateY(-24px);filter:blur(6px);transition:all .45s}
+.q h3{font-size:clamp(38px,5.4vw,80px);font-weight:200}
+.q .say{color:var(--soft);font-size:17px;margin-top:14px;max-width:56ch}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:30px;max-width:980px}
+.opt{position:relative;cursor:pointer;border-radius:20px;overflow:hidden;aspect-ratio:4/5;display:block;background:#0d1a12;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);transition:transform .4s,box-shadow .3s}
+.opt:hover{transform:translateY(-4px)}
+.opt input{position:absolute;opacity:0;inset:0;cursor:pointer;z-index:3;margin:0}
+.opt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s}
+.opt:hover img{transform:scale(1.06)}
+.opt::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(5,12,8,.9));transition:background .3s}
+.opt span{position:absolute;z-index:2;left:14px;right:14px;bottom:12px;font:500 19px Outfit,sans-serif;color:#fff}
+.opt span small{display:block;font:500 12.5px Manrope,sans-serif;color:#ddd}
+.opt:has(input:checked){box-shadow:0 0 0 3px var(--gold),0 18px 44px rgba(226,180,95,.25)}
+.opt:has(input:checked)::after{background:linear-gradient(transparent 35%,rgba(110,72,10,.88))}
+.opt:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:4px}
+.opt.plain{background:linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.02))}
+.ch{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;max-width:900px}
+.ch label{position:relative;cursor:pointer}
+.ch input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.ch span{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:999px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:700;font-size:15px;transition:all .25s}
+.ch input:checked+span{background:var(--gold);color:#2a1c06;box-shadow:0 8px 24px rgba(226,180,95,.35)}
+.ch input:focus-visible+span{outline:2px solid var(--gold);outline-offset:3px}
+.ch input:disabled+span{opacity:.35}
+.lab{font:500 19px Outfit,sans-serif;margin-top:30px;color:#fff}
+.money{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:30px;max-width:900px}
+.money div{padding:22px;border-radius:22px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.money label{font-weight:700;font-size:15px;color:var(--soft)}
+.money output{display:block;font:200 clamp(44px,6vw,72px)/1.1 Outfit,sans-serif;color:var(--gold2);white-space:nowrap;margin:6px 0 8px}
+.money input{width:100%;accent-color:var(--gold);height:32px}
+.inp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:24px;max-width:900px}
+.inp label{display:flex;flex-direction:column;gap:8px;font-weight:700;font-size:14.5px;color:var(--soft)}
+.inp .full{grid-column:1/-1}
+.inp input,.inp textarea{min-height:54px;padding:12px 2px;border:0;border-bottom:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font:300 22px Outfit,sans-serif;border-radius:0;transition:border-color .3s}
+.inp textarea{min-height:80px;resize:vertical;font-size:19px}
+.inp input:focus,.inp textarea:focus{outline:0;border-bottom-color:var(--gold)}
+.inp input::placeholder,.inp textarea::placeholder{color:rgba(255,255,255,.35)}
+.inp .bad{border-bottom-color:#ffb37a}
+.tick{display:flex;gap:12px;align-items:flex-start;cursor:pointer;margin-top:16px;font-size:15px;color:var(--soft);max-width:760px}
+.tick input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--gold)}
+.vip{margin-top:26px;max-width:760px;padding:20px 22px;border-radius:22px;background:linear-gradient(135deg,rgba(243,214,154,.16),rgba(226,180,95,.05));box-shadow:inset 0 0 0 1px rgba(243,214,154,.35)}
+.vip .tick{margin:0;color:#fff;font-weight:700}
+.vip p{font-size:14px;color:var(--soft);margin:6px 0 0 34px}
+.trip-foot{display:flex;align-items:center;gap:14px;padding:16px max(6vw,20px) max(22px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(5,12,8,.7))}
+.trip-foot .msg{flex:1;color:#ffcf9a;font-weight:700;font-size:14.5px;text-align:center;min-height:1.4em}
+.fin{display:none;max-width:980px}
+.fin.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:clamp(24px,5vw,64px);align-items:center}
+.fin h3{font-size:clamp(40px,5.4vw,80px);font-weight:200}
+.fin p{color:var(--soft);margin-top:16px;font-size:17px;max-width:46ch}
+.ticket{border-radius:26px;overflow:hidden;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 30px 70px rgba(0,0,0,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.ticket img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.ticket div{padding:20px 22px 24px}
+.ticket b{font:300 32px Outfit,sans-serif;display:block}
+.ticket span{display:block;color:var(--soft);font-size:15px;margin-top:6px}
+@media (prefers-reduced-motion:no-preference){.q.on{animation:qin .9s cubic-bezier(.2,.8,.2,1)}@keyframes qin{from{opacity:0;transform:translateY(30px);filter:blur(8px)}}}
+@media (max-width:760px){.trip-head{padding-top:80px}.opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}.money,.inp{grid-template-columns:minmax(0,1fr)}.trip-foot{flex-wrap:wrap}.trip-foot .msg{order:-1;flex-basis:100%}.trip-foot .btn{flex:1}.fin.on{grid-template-columns:minmax(0,1fr)}.q h3{font-size:clamp(34px,10vw,48px)}}
 @media (max-width:900px){.idx{display:none}}
 @media (max-width:760px){
  .scrim{background:linear-gradient(0deg,rgba(5,12,8,.88),rgba(5,12,8,.35) 42%,transparent 62%),linear-gradient(180deg,rgba(5,12,8,.5),transparent 18%)}
@@ -157,7 +231,7 @@ footer{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:s
    <div class="copy">
     <p class="kicker fade">Proyecto en diseño · Perú</p>
     <h1 class="split">Tu próxima escapada <em>todavía no existe.</em></h1>
-    <p class="lede fade">Recórrela antes de que la construyamos. Desliza despacio, sube el volumen y elige cuál nace primero.</p>
+    <p class="lede">Recórrela antes de que la construyamos. Desliza despacio, sube el volumen y elige cuál nace primero.</p>
    </div>
    <div class="hint fade" aria-hidden="true"><i></i>Desliza</div>
   </div>
@@ -169,8 +243,38 @@ footer{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:s
  <h2 class="split">¿En cuál despertarías mañana?</h2>
  <p class="lede">Elige tu favorita y cuéntanos dónde la imaginas y cuánto pagarías. Son 2 minutos y ninguna respuesta te compromete.</p>
  <div class="pick" id="pick"></div>
- <div class="row"><a class="btn" id="go" href="https://abizzio.com/#opina">Diseñar mi escapada →</a><span class="note" id="chosen">Aún no eliges cabaña.</span></div>
+ <div class="row"><button type="button" class="btn" id="go">Diseñar mi escapada →</button><span class="note" id="chosen">Aún no eliges cabaña.</span></div>
 </section>
+
+<div class="trip" id="trip" role="dialog" aria-modal="true" aria-label="Diseña tu escapada" hidden>
+ <div class="trip-head"><div class="steps" id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><button type="button" class="close" id="tripX" aria-label="Cerrar y volver al recorrido">×</button></div>
+ <div class="trip-meta"><span id="tCnt">Paso 1 de 6</span><span id="tName">Tu cabaña</span></div>
+ <div class="trip-body" id="tBody">
+  <form id="f" novalidate>
+   <div class="q on" data-name="Tu cabaña"><h3 class="split">¿Qué cabaña te enamora?</h3><p class="say">Elige una. El paisaje detrás cambia contigo.</p><div class="opts" id="oCab"></div></div>
+   <div class="q" data-name="El lugar"><h3 class="split">¿Dónde la imaginas?</h3><p class="say">Empezamos en la selva alta, pero queremos saber tu preferencia.</p><div class="opts" id="oPlace"></div><div class="inp" id="otherBox" hidden><label class="full">¿Dónde te gustaría?<input type="text" name="lugar_otro" id="lugarOtro" placeholder="Cusco, una laguna en Huaraz..." maxlength="120"></label></div></div>
+   <div class="q" data-name="Lo esencial"><h3 class="split">¿Qué no puede faltar?</h3><p class="say">Elige hasta 3. <b id="mustN">0 de 3</b></p><div class="ch" id="oMust"></div></div>
+   <div class="q" data-name="El precio"><h3 class="split">Hablemos de precio</h3><p class="say">Por noche, por toda la cabaña, en soles.</p>
+    <div class="money"><div><label for="pj">Me parece un precio justo</label><output id="pjo" for="pj">S/ 450</output><input type="range" id="pj" name="precio_justo" min="150" max="2000" step="50" value="450"></div><div><label for="pc">Ya me parece caro desde</label><output id="pco" for="pc">S/ 800</output><input type="range" id="pc" name="precio_caro" min="150" max="2500" step="50" value="800"></div></div>
+    <p class="lab">En tu último viaje de descanso, ¿cuánto pagaste por noche?</p><div class="ch" id="oLast"></div></div>
+   <div class="q" data-name="Tu viaje"><h3 class="split">Cuéntanos de tu viaje</h3>
+    <p class="lab">¿Con quién irías?</p><div class="ch" id="oWho"></div>
+    <p class="lab">¿Cuántas noches?</p><div class="ch" id="oNights"></div>
+    <p class="lab">¿Cómo nos conociste?</p><div class="ch" id="oSrc"></div>
+    <div class="inp"><label class="full">¿Desde dónde viajarías?<input type="text" name="ciudad" placeholder="Ciudad y país" autocomplete="address-level2" maxlength="80"></label></div></div>
+   <div class="q" data-name="Fundadores"><h3 class="split">Únete a los Fundadores</h3><p class="say">Déjanos tu contacto si quieres enterarte primero. Es opcional.</p>
+    <div class="inp"><label>Nombre<input type="text" name="nombre" autocomplete="given-name" maxlength="60"></label><label>WhatsApp<input type="tel" name="whatsapp" placeholder="+51 987 654 321" autocomplete="tel" inputmode="tel" maxlength="20"></label><label class="full">Correo<input type="email" name="email" autocomplete="email" inputmode="email" maxlength="100" placeholder="nombre@gmail.com"></label><label class="full">¿Algo que te encantaría que tenga tu cabaña?<textarea name="comentario" placeholder="Cuéntanos tu idea" maxlength="600"></textarea></label></div>
+    <div class="vip"><label class="tick"><input type="checkbox" name="fundador" value="Sí">Quiero ser Fundador de Abizzio</label><p>Aviso antes de la apertura y una ventaja exclusiva al reservar.</p></div>
+    <label class="tick"><input type="checkbox" name="acepto" value="Sí">Acepto que Abizzio use mis respuestas para diseñar el proyecto y me contacte. No compartimos tus datos con nadie.</label></div>
+   <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><input type="hidden" name="utm_source"><input type="hidden" name="utm_medium"><input type="hidden" name="utm_campaign">
+  </form>
+  <div class="fin" id="fin" tabindex="-1">
+   <div><h3>Gracias. Tu voto ya cuenta.</h3><p id="finMsg">Con tus respuestas vamos a diseñar la primera cabaña de Abizzio.</p><p>Mira cómo avanza el diseño en TikTok: <a href="https://www.tiktok.com/@abizzio" style="color:var(--gold2)">@abizzio</a></p><div class="row"><button type="button" class="btn glass" id="again">Volver al recorrido</button></div></div>
+   <div class="ticket"><img id="tImg" src="img/palafito.webp" alt="" width="600" height="750"><div><b id="tTitle">Tu escapada</b><span id="tText"></span></div></div>
+  </div>
+ </div>
+ <div class="trip-foot" id="tFoot"><button type="button" class="btn glass" id="back">← Atrás</button><p class="msg" id="err" role="alert"></p><button type="button" class="btn" id="next">Siguiente →</button></div>
+</div>
 
 <footer>
  <span>Abizzio · Cabañas frente a los paisajes más bellos del Perú</span>
@@ -218,7 +322,9 @@ footer{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:s
  const P = [
   {tex:0, fog:1, blur:1, card:0, fly:.6, dark:.15, tint:[.92,.86,.78]},
   ...CABS.map((c, k) => ({tex:k, fog:c.fog, blur:0, card:1, fly:c.fly, dark:0, tint:c.tint})),
-  {tex:2, fog:.7, blur:1, card:0, fly:1, dark:.62, tint:[.55,.62,.58]}
+  {tex:2, fog:.7, blur:1, card:0, fly:1, dark:.62, tint:[.55,.62,.58]},
+  {tex:0, fog:.45, blur:.55, card:0, fly:.5, dark:.2, tint:[.9,.86,.8]},
+  {tex:0, fog:.45, blur:.55, card:0, fly:.5, dark:.2, tint:[.9,.86,.8]}
  ];
  $('idx').innerHTML = scenes.map((s, k) => `<li><a href="#${s.id}" data-k="${k}"><span>${k === 0 ? 'Inicio' : k === scenes.length - 1 ? 'Elegir' : CABS[k - 1].id}</span></a></li>`).join('');
  const idxLinks = [...document.querySelectorAll('#idx a')];
@@ -228,10 +334,10 @@ footer{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:s
  try { chosen = localStorage.getItem('abizzio-cabana') || ''; } catch (e) {}
  const choose = id => {
   chosen = id;
-  const ci = CABS.findIndex(c => c.id === id); if (P) P[P.length - 1].tex = ci < 0 ? 2 : ci;
+  const ci = CABS.findIndex(c => c.id === id); if (P) P[6].tex = ci < 0 ? 2 : ci;
   try { localStorage.setItem('abizzio-cabana', id); } catch (e) {}
   document.querySelectorAll('.love,#pick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
-  $('chosen').textContent = id ? `Elegiste ${id}. Te llevamos al formulario.` : 'Aún no eliges cabaña.';
+  $('chosen').textContent = id ? `Elegiste ${id}. Diseña el resto en 2 minutos.` : 'Aún no eliges cabaña.';
  };
  document.addEventListener('click', e => { const b = e.target.closest('.love,#pick button'); if (b) { choose(b.dataset.id === chosen && b.classList.contains('love') ? '' : b.dataset.id); sfx(); } });
  choose(chosen);
@@ -240,6 +346,7 @@ footer{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:s
  const vh = () => window.innerHeight;
  let target = 0, s = 0;
  const readScroll = () => {
+  if (document.body.classList.contains('tripping')) return;
   const y = scrollY;
   let t = 0;
   for (let k = 0; k < scenes.length - 1; k++) {
@@ -314,7 +421,7 @@ footer{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:s
   bird(); crick();
  };
  // mezcla por escena: [base, río, viento, mar, aves, grillos]
- const MIX = [[.5,0,0,0,.5,.6],[.45,0,0,0,1,0],[.3,.55,0,0,.5,0],[.45,.15,0,0,.6,.2],[.2,0,.7,0,0,0],[.15,0,.1,.75,0,0],[.5,0,0,0,.15,1]];
+ const MIX = [[.5,0,0,0,.5,.6],[.45,0,0,0,1,0],[.3,.55,0,0,.5,0],[.45,.15,0,0,.6,.2],[.2,0,.7,0,0,0],[.15,0,.1,.75,0,0],[.5,0,0,0,.15,1],[.45,0,0,0,1,0],[.45,0,0,0,1,0]];
  const LAY = ['bed','river','wind','sea','birds','crick'];
  let soundOn = false;
  sndBtn.addEventListener('click', () => {
@@ -412,12 +519,17 @@ void main(){
 
  const fallback = () => {
   cv.hidden = true; const fb = $('fallback'); fb.hidden = false;
-  return v => { const k = Math.round(v), tex = P[k].tex; fb.style.backgroundImage = `url(img/${CABS[tex].img}.webp)`; fb.style.filter = P[k].card ? 'none' : 'blur(6px) brightness(.6)'; };
+  let last = '';
+  return v => { const k = Math.round(v), key = k + ':' + P[k].tex; if (key === last) return; last = key; fb.style.backgroundImage = `url(img/${CABS[P[k].tex].img}.webp)`; fb.style.filter = P[k].card ? 'none' : 'blur(6px) brightness(.6)'; };
  };
- let draw;
+ let draw, pulse = 0, q = 1, resizeGL = () => {};
+ const coarse = matchMedia('(pointer:coarse)').matches;
  const mk = (type, code) => { const sh = gl.createShader(type); gl.shaderSource(sh, code); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
  try {
   if (!gl) throw 0;
+  // sin tarjeta gráfica (render por software) el efecto sería lento: usar fotos fijas
+  const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+  if (dbg && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))) throw new Error('render por software');
   const pr = gl.createProgram(); gl.attachShader(pr, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
   gl.useProgram(pr);
@@ -431,8 +543,8 @@ void main(){
   const vtex = newTex();
   gl.uniform1i(U.uA, 0); gl.uniform1i(U.uB, 1); gl.uniform1i(U.uV, 2);
   let dpr = 1, W = 0, H = 0;
-  const size = () => { dpr = Math.min(devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.25 : 1.75); W = Math.round(innerWidth * dpr); H = Math.round(innerHeight * dpr); cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); };
-  size(); addEventListener('resize', size);
+  const size = () => { dpr = Math.min(devicePixelRatio || 1, coarse ? 1.25 : 1.75) * q; W = Math.round(innerWidth * dpr); H = Math.round(innerHeight * dpr); cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); };
+  size(); addEventListener('resize', size); resizeGL = size;
   let va = 0, vb = 0;
   draw = (v, time, m) => {
    const a = Math.floor(v), b = Math.min(P.length - 1, a + 1); let f = v - a;
@@ -448,7 +560,7 @@ void main(){
    gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uSA, tex[ta].w, tex[ta].h); gl.uniform2f(U.uSB, tex[tb].w, tex[tb].h); gl.uniform2f(U.uSV, video.videoWidth || 540, video.videoHeight || 960);
    gl.uniform2f(U.uMouse, m[0], -m[1]);
    gl.uniform1f(U.uMix, same ? 0 : f); gl.uniform1f(U.uTime, time); gl.uniform1f(U.uDpr, dpr);
-   gl.uniform1f(U.uFog, L('fog')); gl.uniform1f(U.uBlur, L('blur')); gl.uniform1f(U.uCard, portrait ? 0 : L('card'));
+   gl.uniform1f(U.uFog, Math.min(1.2, L('fog') + pulse)); gl.uniform1f(U.uBlur, L('blur')); gl.uniform1f(U.uCard, portrait ? 0 : L('card'));
    gl.uniform1f(U.uFly, reduce ? 0 : L('fly')); gl.uniform1f(U.uDark, L('dark'));
    gl.uniform1f(U.uVA, same ? Math.max(va, vb) : va); gl.uniform1f(U.uVB, vb);
    const ti = P[a].tint, tj = P[b].tint; gl.uniform3f(U.uTint, ti[0] * (1 - f) + tj[0] * f, ti[1] * (1 - f) + tj[1] * f, ti[2] * (1 - f) + tj[2] * f);
@@ -458,23 +570,152 @@ void main(){
  } catch (e) { console.warn('WebGL no disponible', e); draw = fallback(); }
 
  // ---------- bucle ----------
- let lastK = -1, t0 = performance.now(), sm = [0, 0], running = true;
+ let lastK = -1, lastDraw = 0, acc = 0, frames = 0, fellBack = false, t0 = performance.now(), sm = [0, 0], running = true;
  document.addEventListener('visibilitychange', () => { running = !document.hidden; if (running) requestAnimationFrame(loop); });
  const loop = now => {
   if (!running) return;
   const dt = Math.min(.1, (now - (loop.t || now)) / 1000); loop.t = now;
   s += (target - s) * (reduce ? 1 : 1 - Math.exp(-dt * 5));
   if (Math.abs(target - s) < .0005) s = target;
+  pulse *= Math.exp(-dt * 1.6);
   sm[0] += (nx - sm[0]) * .05; sm[1] += (ny - sm[1]) * .05;
   cx += (mx - cx) * .18; cy += (my - cy) * .18; cur.style.transform = `translate(${cx}px,${cy}px)`;
   const k = Math.round(s);
   if (k !== lastK) { lastK = k; idxLinks.forEach((a, i) => a.classList.toggle('on', i === k)); wantVideo(k >= 1 && k <= CABS.length ? k - 1 : -1); }
   mixAudio(s);
-  draw(s, reduce ? 0 : (now - t0) / 1000, reduce ? [0, 0] : sm);
+  // calidad adaptable: en equipos lentos baja la resolución y, si no alcanza, pasa a fotos fijas
+  if (!coarse || now - lastDraw > 31) {
+   if (lastDraw) { acc += now - lastDraw; frames++; }
+   lastDraw = now;
+   draw(s, reduce ? 0 : (now - t0) / 1000, reduce ? [0, 0] : sm);
+   if (frames === 40) { const avg = acc / frames; acc = frames = 0;
+    if (avg > (coarse ? 48 : 30)) { if (q > .4) { q = Math.max(.4, q * .72); resizeGL(); } else if (avg > 70 && !fellBack) { fellBack = true; draw = fallback(); } } }
+  }
   requestAnimationFrame(loop);
  };
  readScroll(); s = target;
- Promise.race([Promise.all(imgsP.slice(0, 2)), new Promise(r => setTimeout(r, 2500))]).then(() => { requestAnimationFrame(loop); setTimeout(lift, reduce ? 0 : 250); });
+ // ---------- formulario inmersivo ----------
+ // Prototipo interno: con ENDPOINT vacío no se envía nada (modo vista previa).
+ // Para producción, pegar el mismo enlace de Formspree de la web actual.
+ const ENDPOINT = '';
+ const PLACES = [
+  {v:'Selva alta central (Oxapampa, Villa Rica)', t:'Selva alta central', s:'Oxapampa, Villa Rica', k:0},
+  {v:'Selva alta norte (San Martín, Amazonas)', t:'Selva alta norte', s:'San Martín, Amazonas', k:2},
+  {v:'Sierra', t:'Sierra', s:'Nevados y lagunas', k:3},
+  {v:'Frente al mar', t:'Frente al mar', s:'Playas del norte', k:4},
+  {v:'Amazonía', t:'Amazonía', s:'Tambopata, Iquitos', k:1}
+ ];
+ const MUST = ['Vista al valle','Vista al mar','Tina o jacuzzi exterior','Piscina propia','Paredes de vidrio','Chimenea','Cocina propia','Desayuno local incluido','Caminatas y aves','Wifi para trabajar','Desconexión total','Acepta mascotas'];
+ const LAST = ['Menos de S/ 200','S/ 200 - 400','S/ 400 - 700','S/ 700 - 1,000','Más de S/ 1,000','Prefiero no decir'];
+ const WHO = ['En pareja','Familia con niños','Con amigos','Solo o sola','Retiro o grupo de trabajo'];
+ const NIGHTS = ['1 noche','2 noches','3 noches','4 o más'];
+ const SRC = ['TikTok','Instagram','Facebook','Un amigo','Google','Otro'];
+ const chips = (el, name, list, type) => { $(el).innerHTML = list.map(x => `<label><input type="${type}" name="${name}" value="${esc(x)}"><span>${esc(x)}</span></label>`).join(''); };
+ $('oCab').innerHTML = CABS.map((c, k) => `<label class="opt" data-k="${k}"><input type="radio" name="cabana" value="${c.id}"><img src="img/${c.img}-sm.webp" alt="" width="300" height="375" loading="lazy"><span>${c.id}<small>${esc(c.zone)}</small></span></label>`).join('');
+ $('oPlace').innerHTML = PLACES.map(p => `<label class="opt" data-k="${p.k}"><input type="radio" name="lugar" value="${esc(p.v)}"><img src="img/${CABS[p.k].img}-sm.webp" alt="" width="300" height="375" loading="lazy"><span>${esc(p.t)}<small>${esc(p.s)}</small></span></label>`).join('') + `<label class="opt plain"><input type="radio" name="lugar" value="Otro"><span>Otro lugar<small>Escríbelo tú</small></span></label>`;
+ chips('oMust', 'imprescindible', MUST, 'checkbox'); chips('oLast', 'ultimo_viaje', LAST, 'radio'); chips('oWho', 'con_quien', WHO, 'radio'); chips('oNights', 'noches', NIGHTS, 'radio'); chips('oSrc', 'origen', SRC, 'radio');
+ const f = $('f'), trip = $('trip'), qs = [...f.querySelectorAll('.q')], bars = [...$('steps').children];
+ const back = $('back'), next = $('next'), err = $('err');
+ let qi = 0, slot = 7, bgK = -1, scrollKeep = 0;
+ // cambia el paisaje de fondo con una transición de tinta y un golpe de niebla
+ const setBg = k => {
+  if (k < 0 || k === bgK) return; bgK = k;
+  slot = slot === 7 ? 8 : 7; Object.assign(P[slot], {tex:k, tint:CABS[k].tint, fly:CABS[k].fly * .8 + .2, fog:Math.max(.3, CABS[k].fog)});
+  MIX[slot] = MIX[k + 1].slice(); target = slot; pulse = .35;
+ };
+ const cabK = () => { const r = f.querySelector('[name=cabana]:checked'); return r ? CABS.findIndex(c => c.id === r.value) : (chosen ? CABS.findIndex(c => c.id === chosen) : 0); };
+ const show = n => {
+  const old = qs[qi];
+  qs.forEach((q, k) => { q.classList.remove('leave'); q.classList.toggle('on', k === n); q.classList.remove('in'); });
+  if (old !== qs[n] && !reduce) { old.classList.add('leave'); setTimeout(() => old.classList.remove('leave'), 450); }
+  requestAnimationFrame(() => requestAnimationFrame(() => qs[n].classList.add('in')));
+  qi = n;
+  bars.forEach((b, k) => b.classList.toggle('on', k <= n));
+  $('tCnt').textContent = `Paso ${n + 1} de ${qs.length}`; $('tName').textContent = qs[n].dataset.name;
+  back.style.visibility = n ? 'visible' : 'hidden';
+  next.textContent = n === qs.length - 1 ? 'Enviar mi diseño' : 'Siguiente →';
+  err.textContent = ''; $('tBody').scrollTop = 0;
+  if (n !== 1) setBg(cabK()); else { const l = f.querySelector('[name=lugar]:checked'); if (l && l.closest('.opt').dataset.k) setBg(+l.closest('.opt').dataset.k); }
+  pulse = Math.max(pulse, .3);
+ };
+ const openTrip = () => {
+  scrollKeep = scrollY;
+  if (chosen) { const r = f.querySelector(`[name=cabana][value="${chosen}"]`); if (r) r.checked = true; }
+  trip.hidden = false; document.body.classList.add('tripping');
+  requestAnimationFrame(() => trip.classList.add('open'));
+  bgK = -1; show(qi); setTimeout(() => (qs[qi].querySelector('input') || next).focus({preventScroll:true}), 300);
+ };
+ const closeTrip = () => {
+  trip.classList.remove('open'); document.body.classList.remove('tripping');
+  setTimeout(() => { trip.hidden = true; }, reduce ? 0 : 800);
+  scrollTo(0, scrollKeep); readScroll(); $('go').focus({preventScroll:true});
+ };
+ $('go').addEventListener('click', openTrip);
+ $('tripX').addEventListener('click', closeTrip);
+ $('again').addEventListener('click', closeTrip);
+ addEventListener('keydown', e => { if (e.key === 'Escape' && trip.classList.contains('open')) closeTrip(); });
+ f.addEventListener('change', e => {
+  const o = e.target.closest('.opt');
+  if (e.target.name === 'cabana') { choose(e.target.value); setBg(+o.dataset.k); sfx(); }
+  if (e.target.name === 'lugar') { const other = e.target.value === 'Otro'; $('otherBox').hidden = !other; if (other) $('lugarOtro').focus(); else setBg(+o.dataset.k); sfx(); }
+  if (e.target.name === 'imprescindible') { const b = [...f.querySelectorAll('[name=imprescindible]')], n = b.filter(x => x.checked).length; b.forEach(x => { if (!x.checked) x.disabled = n >= 3; }); $('mustN').textContent = n + ' de 3'; }
+ });
+ f.addEventListener('pointerover', e => { const o = e.target.closest('.opt[data-k]'); if (o && matchMedia('(hover:hover)').matches) setBg(+o.dataset.k); });
+ f.addEventListener('pointerleave', () => { if (qi === 0) setBg(cabK()); });
+ const pj = $('pj'), pc = $('pc'), fmt = v => 'S/ ' + Number(v).toLocaleString('es-PE');
+ const price = () => { $('pjo').textContent = fmt(pj.value) + (pj.value == pj.max ? '+' : ''); $('pco').textContent = fmt(pc.value) + (pc.value == pc.max ? '+' : ''); err.textContent = Number(pc.value) <= Number(pj.value) ? 'El precio "caro" debería ser mayor que el precio justo.' : ''; };
+ pj.oninput = pc.oninput = price; price(); err.textContent = '';
+ try { const q = new URLSearchParams(location.search); for (const k of ['utm_source','utm_medium','utm_campaign']) if (q.get(k)) f.elements[k].value = q.get(k); } catch (e) {}
+ const TXT = /[A-Za-zÀ-ÿñÑ]{3,}/;
+ const bad = (name, msg) => { const el = f.elements[name]; if (el) { el.classList.add('bad'); el.setAttribute('aria-invalid', 'true'); el.focus(); } return msg; };
+ f.addEventListener('input', e => { if (e.target.classList.contains('bad')) { e.target.classList.remove('bad'); e.target.removeAttribute('aria-invalid'); err.textContent = ''; } });
+ const need = [
+  () => f.querySelector('[name=cabana]:checked') ? '' : 'Elige una cabaña para seguir.',
+  () => { const l = f.querySelector('[name=lugar]:checked'); if (!l) return 'Elige un lugar para seguir.'; if (l.value === 'Otro') { const t = f.elements.lugar_otro.value.trim(); if (!t) return bad('lugar_otro', 'Cuéntanos qué lugar imaginas.'); if (!TXT.test(t)) return bad('lugar_otro', 'Escribe un lugar válido (por ejemplo: Cusco).'); } return ''; },
+  () => '',
+  () => Number(pc.value) <= Number(pj.value) ? 'Revisa los precios: el caro debe ser mayor que el justo.' : '',
+  () => { if (!f.querySelector('[name=con_quien]:checked')) return 'Cuéntanos con quién irías.'; if (!f.querySelector('[name=noches]:checked')) return 'Elige cuántas noches.'; const c = f.elements.ciudad.value.trim(); if (c && !TXT.test(c)) return bad('ciudad', 'Escribe una ciudad válida (por ejemplo: Lima, Perú).'); return ''; },
+  () => {
+   const nm = f.elements.nombre.value.trim(), em = f.elements.email.value.trim(), wa = f.elements.whatsapp.value.trim(), cm = f.elements.comentario.value.trim();
+   if (nm && !/^[A-Za-zÀ-ÿñÑ' .-]{2,60}$/.test(nm)) return bad('nombre', 'Escribe tu nombre solo con letras.');
+   if (wa) { const d = wa.replace(/[\s().-]/g, ''); if (!/^\+?\d{7,15}$/.test(d)) return bad('whatsapp', 'Revisa tu WhatsApp: solo números, con código de país (ejemplo: +51 987 654 321).'); if (/^\d{9}$/.test(d) && d[0] === '9') f.elements.whatsapp.value = '+51 ' + d; }
+   if (em && !/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(em)) return bad('email', 'Revisa tu correo: parece que no está completo (ejemplo: nombre@gmail.com).');
+   if (cm && !/[A-Za-zÀ-ÿñÑ]{2,}/.test(cm)) return bad('comentario', 'Tu comentario no se entiende; cuéntanos tu idea con palabras.');
+   if (f.elements.fundador.checked && !em && !wa) return bad('whatsapp', 'Para ser Fundador, déjanos tu WhatsApp o correo.');
+   if ((em || wa) && !f.elements.acepto.checked) return 'Para dejarnos tu contacto, marca la casilla de aceptación.';
+   return '';
+  }
+ ];
+ back.onclick = () => { if (qi > 0) show(qi - 1); };
+ next.onclick = async () => {
+  const m = need[qi](); if (m) { err.textContent = m; return; }
+  sfx();
+  if (qi < qs.length - 1) { show(qi + 1); return; }
+  const d = new FormData(f), data = {};
+  for (const [k, v] of d.entries()) data[k] = data[k] ? data[k] + '; ' + v : v;
+  data.fecha = new Date().toISOString();
+  next.disabled = true; next.textContent = 'Enviando...';
+  let ok = true, why = '';
+  if (ENDPOINT) {
+   try {
+    const fd = new FormData(); for (const k in data) if (data[k] !== '' || k === 'cabana') fd.append(k, data[k]); fd.append('_subject', 'Nueva respuesta Abizzio: ' + (data.cabana || ''));
+    const r = await fetch(ENDPOINT, {method:'POST', headers:{'Accept':'application/json'}, body:fd}); ok = r.ok;
+    if (!ok) { try { const j = await r.json(); why = (j.errors || []).map(e => e.message).join(' ') || j.error || ''; } catch (e) {} }
+   } catch (e) { ok = false; why = 'sin conexión'; }
+  }
+  next.disabled = false;
+  if (!ok) { next.textContent = 'Enviar mi diseño'; err.textContent = 'No pudimos enviar tus respuestas. Inténtalo otra vez en un momento.' + (why ? ' (Detalle: ' + why + ')' : ''); return; }
+  const c = CABS.find(x => x.id === data.cabana) || CABS[0];
+  $('tImg').src = `img/${c.img}.webp`; $('tTitle').textContent = 'Cabaña ' + c.id;
+  $('tText').textContent = `${data.lugar === 'Otro' && data.lugar_otro ? data.lugar_otro : String(data.lugar).replace(/ \(.*\)/, '')} · ${fmt(data.precio_justo)} por noche · ${data.noches || ''}`;
+  $('finMsg').textContent = !ENDPOINT ? 'Vista previa interna: así se verá el cierre. Esta versión no guarda respuestas.' : data.fundador ? 'Ya eres parte de los Fundadores. Te escribiremos cuando tengamos el diseño final.' : 'Con tus respuestas vamos a diseñar la primera cabaña de Abizzio.';
+  f.hidden = true; $('tFoot').hidden = true; bars.forEach(b => b.classList.add('on')); $('tCnt').textContent = 'Listo'; $('tName').textContent = '';
+  const fin = $('fin'); fin.classList.add('on'); fin.focus(); setBg(CABS.indexOf(c)); pulse = .6;
+ };
+ f.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); next.click(); } });
+ f.addEventListener('submit', e => e.preventDefault());
+
+ Promise.race([imgsP[0], new Promise(r => setTimeout(r, 1200))]).then(() => { requestAnimationFrame(loop); setTimeout(lift, reduce ? 0 : 250); });
 }
 </script>
 </body>
