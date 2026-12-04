@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abizzio · Recorrido inmersivo</title>
+<meta name="description" content="Recorre las cabañas de Abizzio antes de que existan y elige cuál nace primero.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<meta name="theme-color" content="#08120c">
+<link rel="preload" as="image" href="img/palafito.webp" fetchpriority="high">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;500;700&family=Manrope:wght@400;500;700&display=swap">
+<style>
+/* VOICE: susurrado, cinematográfico, premium; una invitación a entrar al paisaje.
+   IDEA: un recorrido de cine: la niebla se abre y cada cabaña aparece como una toma, con su propio sonido.
+   PICTURE: un lienzo WebGL a pantalla completa con niebla viva, luciérnagas y transiciones de tinta entre las cabañas.
+   COLOUR and TYPE: noche de bosque casi negra, oro cálido de lámpara, marfil para el texto; Outfit fino + Manrope.
+   LAYOUT: escenas fijas que avanzan con el scroll; texto a la izquierda y ventana a la cabaña a la derecha (en móvil, a pantalla completa). */
+:root{color-scheme:dark;--bg:#08120c;--ink:#f4ece0;--soft:#c3cbbf;--gold:#e2b45f;--gold2:#f3d69a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Outfit,Manrope,sans-serif;font-weight:200;line-height:1;letter-spacing:-.03em;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+#gl,#fallback{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+#fallback{background:center/cover no-repeat;transition:background-image .6s}
+.scrim{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(5,12,8,.72),rgba(5,12,8,.2) 45%,transparent 70%),linear-gradient(0deg,rgba(5,12,8,.55),transparent 30%)}
+video#v{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+
+/* cortina de entrada */
+#curtain{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;transition:clip-path 1.3s cubic-bezier(.77,0,.18,1);clip-path:inset(0 0 0 0)}
+#curtain.up{clip-path:inset(0 0 100% 0)}
+#curtain div{display:flex;flex-direction:column;align-items:center;gap:18px;font:300 15px Outfit,sans-serif;letter-spacing:.3em;color:var(--soft)}
+#curtain img{width:64px;height:auto;opacity:.9}
+#curtain .line{width:160px;height:1px;background:rgba(255,255,255,.15);position:relative;overflow:hidden}
+#curtain .line i{position:absolute;inset:0;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .4s}
+
+/* barra superior */
+.top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px max(4vw,16px)}
+.logo{display:flex;align-items:center;gap:10px;font:500 20px Outfit,sans-serif;letter-spacing:.12em;text-decoration:none}
+.logo img{width:30px;height:auto}
+.top nav{display:flex;align-items:center;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 22px;border-radius:999px;border:0;cursor:pointer;font:700 15px Manrope,system-ui,sans-serif;text-decoration:none;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#2a1c06;transition:transform .25s,box-shadow .25s;box-shadow:0 10px 30px rgba(226,180,95,.3)}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(226,180,95,.5)}
+.btn.glass{background:rgba(255,255,255,.08);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.snd{min-width:46px;padding:0 16px}
+.bars{display:inline-flex;align-items:flex-end;gap:3px;height:16px}
+.bars i{width:3px;height:4px;background:currentColor;border-radius:2px;transition:height .3s}
+.snd[aria-pressed=true] .bars i{animation:eq 1s ease-in-out infinite}
+.snd[aria-pressed=true] .bars i:nth-child(2){animation-delay:-.4s}.snd[aria-pressed=true] .bars i:nth-child(3){animation-delay:-.7s}.snd[aria-pressed=true] .bars i:nth-child(4){animation-delay:-.2s}
+@keyframes eq{0%,100%{height:4px}50%{height:16px}}
+
+/* índice lateral */
+.idx{position:fixed;right:max(2.4vw,14px);top:50%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;gap:6px;list-style:none;margin:0;padding:0}
+.idx a{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-height:30px;text-decoration:none;font:500 13px Manrope,sans-serif;color:var(--soft);opacity:.55;transition:opacity .3s,color .3s}
+.idx a span{opacity:0;transform:translateX(6px);transition:all .3s}
+.idx a::after{content:"";width:18px;height:1px;background:currentColor;transition:width .4s}
+.idx a.on{opacity:1;color:var(--gold2)}.idx a.on::after{width:42px}
+.idx a.on span,.idx a:hover span{opacity:1;transform:none}
+.prog{position:fixed;left:0;right:0;bottom:0;height:2px;z-index:20;background:rgba(255,255,255,.08)}
+.prog i{display:block;height:100%;background:var(--gold);transform-origin:left;transform:scaleX(0)}
+
+/* escenas */
+main{position:relative;z-index:2}
+.scene{position:relative;height:220vh;height:220svh}
+.scene.hero{height:170vh;height:170svh}
+.stage{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center;padding:0 max(6vw,20px)}
+.copy{max-width:min(560px,46vw)}
+.kicker{display:inline-flex;align-items:center;gap:10px;font:500 14px Manrope,sans-serif;color:var(--gold2);margin-bottom:22px}
+.kicker::before{content:"";width:28px;height:1px;background:currentColor}
+.hero h1{font-size:clamp(46px,7.4vw,112px)}
+.hero h1 em{font-style:normal;font-weight:500;color:var(--gold2)}
+.cab h2{font-size:clamp(64px,10vw,150px);font-weight:200}
+.lede{font-size:clamp(17px,1.5vw,20px);color:var(--soft);margin-top:24px;max-width:44ch}
+.feel{font:300 clamp(20px,2vw,26px)/1.35 Outfit,sans-serif;color:var(--ink);margin-top:22px;max-width:30ch}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.tags span{font-size:13.5px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:30px}
+.love[aria-pressed=true]{background:var(--gold);color:#2a1c06;box-shadow:0 0 0 6px rgba(226,180,95,.2)}
+.love svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.love[aria-pressed=true] svg{fill:currentColor}
+.ear{font-size:13.5px;color:var(--soft);display:flex;align-items:center;gap:8px;opacity:0;transition:opacity .6s}
+body.sound .ear{opacity:1}
+.hint{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;font-size:13px;color:var(--soft)}
+.hint i{width:1px;height:46px;background:linear-gradient(var(--gold),transparent);transform-origin:top}
+
+/* revelado de palabras */
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
+.w>span{display:inline-block;transform:translateY(105%);transition:transform 1.1s cubic-bezier(.2,.8,.2,1)}
+.fade{opacity:0;transform:translateY(18px);transition:opacity 1s .35s,transform 1s .35s}
+.in .w>span{transform:none}.in .fade{opacity:1;transform:none}
+
+/* final */
+.end{position:relative;z-index:2;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:120px max(6vw,20px) 60px}
+.end h2{font-size:clamp(44px,6.4vw,96px)}
+.pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:40px;max-width:1100px}
+.pick button{position:relative;border:0;padding:0;cursor:pointer;border-radius:20px;overflow:hidden;aspect-ratio:4/5;background:#0d1a12;color:#fff;text-align:left;transition:transform .4s,box-shadow .4s;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.pick button:hover{transform:translateY(-6px)}
+.pick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s}
+.pick button:hover img{transform:scale(1.07)}
+.pick b{position:absolute;left:14px;right:14px;bottom:12px;font:500 20px Outfit,sans-serif;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.pick b small{display:block;font:500 12.5px Manrope,sans-serif;color:#ddd}
+.pick button::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(5,12,8,.85));pointer-events:none}
+.pick b{z-index:1}
+.pick button[aria-pressed=true]{box-shadow:0 0 0 3px var(--gold),0 20px 50px rgba(226,180,95,.25)}
+.end .row .note{color:var(--soft);font-size:15px}
+footer{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:26px max(6vw,20px) 34px;font-size:13.5px;color:var(--soft);border-top:1px solid rgba(255,255,255,.08);background:rgba(5,12,8,.6)}
+
+/* cursor */
+.cur{position:fixed;left:0;top:0;z-index:60;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(243,214,154,.7);pointer-events:none;transition:width .3s,height .3s,margin .3s,background .3s,opacity .3s;display:none;opacity:0}
+.cur.big{width:64px;height:64px;margin:-32px 0 0 -32px;background:rgba(243,214,154,.12)}
+@media (hover:hover) and (pointer:fine){.cur{display:block}}
+
+@media (max-width:900px){.idx{display:none}}
+@media (max-width:760px){
+ .scrim{background:linear-gradient(0deg,rgba(5,12,8,.88),rgba(5,12,8,.35) 42%,transparent 62%),linear-gradient(180deg,rgba(5,12,8,.5),transparent 18%)}
+ .stage{align-items:flex-end;padding-bottom:max(9vh,64px)}
+ .hero .stage{align-items:center}
+ .copy{max-width:100%}
+ .cab h2{font-size:clamp(58px,18vw,90px)}
+ .feel{margin-top:14px}.lede{margin-top:12px;font-size:16px}.tags{margin-top:14px}.row{margin-top:18px}
+ .top .cta{display:none}
+ .pick{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ .pick b{font-size:16px;left:10px;bottom:9px}
+}
+@media (max-width:420px){.pick{grid-template-columns:repeat(2,minmax(0,1fr))}.kicker{margin-bottom:14px}}
+@media (prefers-reduced-motion:reduce){.w>span,.fade{transition:none}#curtain{transition:none}.snd[aria-pressed=true] .bars i{animation:none;height:10px}}
+</style>
+</head>
+<body>
+
+<div id="curtain" aria-hidden="true"><div><img src="img/logo-sm.png" alt="" width="96" height="85">ABIZZIO<span class="line"><i id="load"></i></span></div></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="fallback" hidden></div>
+<div class="scrim"></div>
+<video id="v" muted loop playsinline preload="none" aria-hidden="true"></video>
+<div class="cur" id="cur"></div>
+
+<header class="top">
+ <a class="logo" href="#inicio"><img src="img/logo-sm.png" alt="" width="96" height="85">ABIZZIO</a>
+ <nav>
+  <button type="button" class="btn glass snd" id="snd" aria-pressed="false" aria-label="Activar sonido ambiente"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sndTxt">Sonido</span></button>
+  <a class="btn cta" href="#elige">Elegir mi cabaña</a>
+ </nav>
+</header>
+
+<ol class="idx" id="idx"></ol>
+<div class="prog"><i id="prog"></i></div>
+
+<main id="scenes">
+ <section class="scene hero" id="inicio">
+  <div class="stage">
+   <div class="copy">
+    <p class="kicker fade">Proyecto en diseño · Perú</p>
+    <h1 class="split">Tu próxima escapada <em>todavía no existe.</em></h1>
+    <p class="lede fade">Recórrela antes de que la construyamos. Desliza despacio, sube el volumen y elige cuál nace primero.</p>
+   </div>
+   <div class="hint fade" aria-hidden="true"><i></i>Desliza</div>
+  </div>
+ </section>
+</main>
+
+<section class="end" id="elige">
+ <p class="kicker">Tu voto decide</p>
+ <h2 class="split">¿En cuál despertarías mañana?</h2>
+ <p class="lede">Elige tu favorita y cuéntanos dónde la imaginas y cuánto pagarías. Son 2 minutos y ninguna respuesta te compromete.</p>
+ <div class="pick" id="pick"></div>
+ <div class="row"><a class="btn" id="go" href="https://abizzio.com/#opina">Diseñar mi escapada →</a><span class="note" id="chosen">Aún no eliges cabaña.</span></div>
+</section>
+
+<footer>
+ <span>Abizzio · Cabañas frente a los paisajes más bellos del Perú</span>
+ <span>Imágenes y videos conceptuales creados con inteligencia artificial.</span>
+ <a href="https://www.tiktok.com/@abizzio">TikTok @abizzio</a>
+</footer>
+
+<script>
+{
+ const CABS = [
+  {id:'Palafito', zone:'Selva alta', img:'palafito', vid:'palafito', feel:'Despiertas sobre las copas, con el valle encendido por el sol.', txt:'Casa en altura con techo de palma y piscina infinita mirando el bosque.', tags:['2-4 personas','Piscina propia','Terraza'], ear:'aves del bosque', fog:.28, tint:[.98,.82,.62], fly:.35},
+  {id:'Cristal', zone:'Selva alta', img:'cristal', vid:'cristal', feel:'Duermes rodeado de bosque y te arrulla el agua.', txt:'Cabaña de vidrio junto a un riachuelo, con tina interior.', tags:['2 personas','Tina interior','Junto al río'], ear:'el riachuelo', fog:.2, tint:[.8,.9,.85], fly:.25},
+  {id:'Helecho', zone:'Bosque nublado', img:'helecho', vid:'helecho', feel:'La neblina entra al amanecer y la tina ya está caliente.', txt:'Refugio en A de madera y vidrio entre helechos.', tags:['2 personas','Tina','Neblina'], ear:'bosque nublado', fog:.62, tint:[.86,.92,.9], fly:.15},
+  {id:'Cumbre', zone:'Sierra', img:'cumbre', vid:'', feel:'Fuego adentro, nevados afuera y vapor sobre el deck.', txt:'Piedra, techo verde, chimenea y tina caliente frente a los nevados.', tags:['2 personas','Chimenea','Tina caliente'], ear:'viento de altura', fog:.45, tint:[.95,.9,.86], fly:0},
+  {id:'Brisa', zone:'Frente al mar', img:'brisa', vid:'brisa', feel:'El atardecer se mete en tu cama y el mar no se calla.', txt:'Cabaña de vidrio sobre la arena, de cara al Pacífico.', tags:['2 personas','Frente al mar','Atardeceres'], ear:'olas del Pacífico', fog:.18, tint:[1,.84,.7], fly:0}
+ ];
+ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3.1 4.5 6.9 4.5c2.1 0 3.6 1.2 4.4 2.5h1.4c.8-1.3 2.3-2.5 4.4-2.5 3.8 0 6 3.9 4.5 7.3C19.5 16.4 12 21 12 21z"/></svg>';
+ const $ = id => document.getElementById(id);
+ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+ // ---------- escenas en el DOM ----------
+ $('scenes').insertAdjacentHTML('beforeend', CABS.map((c, k) => `<section class="scene cab" id="${c.id.toLowerCase()}">
+  <div class="stage"><div class="copy">
+   <p class="kicker fade">${esc(c.zone)}</p>
+   <h2 class="split">${c.id}</h2>
+   <p class="feel fade">${esc(c.feel)}</p>
+   <p class="lede fade">${esc(c.txt)}</p>
+   <div class="tags fade">${c.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>
+   <div class="row fade"><button type="button" class="btn glass love" data-id="${c.id}" aria-pressed="false">${heart}Me quedo aquí</button><span class="ear">Escuchas: ${esc(c.ear)}</span></div>
+  </div></div>
+ </section>`).join(''));
+ $('pick').innerHTML = CABS.map(c => `<button type="button" data-id="${c.id}" aria-pressed="false"><img src="img/${c.img}-sm.webp" alt="" width="300" height="375" loading="lazy"><b>${c.id}<small>${esc(c.zone)}</small></b></button>`).join('');
+ document.querySelectorAll('.split').forEach(h => {
+  let n = 0;
+  const wrap = node => [...node.childNodes].forEach(ch => {
+   if (ch.nodeType === 3) { const f = document.createDocumentFragment(); ch.textContent.split(/(\s+)/).forEach(t => { if (!t) return; if (/^\s+$/.test(t)) { f.append(t); return; } const w = document.createElement('span'); w.className = 'w'; const i = document.createElement('span'); i.textContent = t; i.style.transitionDelay = (n++ * 0.07) + 's'; w.append(i); f.append(w); }); ch.replaceWith(f); }
+   else wrap(ch);
+  });
+  wrap(h);
+ });
+
+ const scenes = [...document.querySelectorAll('.scene'), $('elige')];
+ // parámetros visuales por escena: textura, niebla, desenfoque, ventana, luciérnagas, oscuridad, color de niebla
+ const P = [
+  {tex:0, fog:1, blur:1, card:0, fly:.6, dark:.15, tint:[.92,.86,.78]},
+  ...CABS.map((c, k) => ({tex:k, fog:c.fog, blur:0, card:1, fly:c.fly, dark:0, tint:c.tint})),
+  {tex:2, fog:.7, blur:1, card:0, fly:1, dark:.62, tint:[.55,.62,.58]}
+ ];
+ $('idx').innerHTML = scenes.map((s, k) => `<li><a href="#${s.id}" data-k="${k}"><span>${k === 0 ? 'Inicio' : k === scenes.length - 1 ? 'Elegir' : CABS[k - 1].id}</span></a></li>`).join('');
+ const idxLinks = [...document.querySelectorAll('#idx a')];
+
+ // ---------- elección ----------
+ let chosen = '';
+ try { chosen = localStorage.getItem('abizzio-cabana') || ''; } catch (e) {}
+ const choose = id => {
+  chosen = id;
+  const ci = CABS.findIndex(c => c.id === id); if (P) P[P.length - 1].tex = ci < 0 ? 2 : ci;
+  try { localStorage.setItem('abizzio-cabana', id); } catch (e) {}
+  document.querySelectorAll('.love,#pick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
+  $('chosen').textContent = id ? `Elegiste ${id}. Te llevamos al formulario.` : 'Aún no eliges cabaña.';
+ };
+ document.addEventListener('click', e => { const b = e.target.closest('.love,#pick button'); if (b) { choose(b.dataset.id === chosen && b.classList.contains('love') ? '' : b.dataset.id); sfx(); } });
+ choose(chosen);
+
+ // ---------- scroll ----------
+ const vh = () => window.innerHeight;
+ let target = 0, s = 0;
+ const readScroll = () => {
+  const y = scrollY;
+  let t = 0;
+  for (let k = 0; k < scenes.length - 1; k++) {
+   const top = scenes[k].offsetTop, h = scenes[k].offsetHeight;
+   if (y < top + h) { const p = (y - top) / h, a = Math.max(0, 1 - vh() / h - .08); const x = Math.min(1, Math.max(0, (p - a) / (1 - a))); t = k + x * x * (3 - 2 * x); break; }
+   t = k + 1;
+  }
+  target = t;
+  $('prog').style.transform = `scaleX(${Math.min(1, y / (document.documentElement.scrollHeight - vh()))})`;
+ };
+ addEventListener('scroll', readScroll, {passive:true});
+ addEventListener('resize', readScroll);
+ idxLinks.forEach(a => a.addEventListener('click', e => { e.preventDefault(); const k = +a.dataset.k; scrollTo({top: scenes[k].offsetTop + (k && k < scenes.length - 1 ? 2 : 0), behavior: reduce ? 'auto' : 'smooth'}); }));
+ document.querySelectorAll('a[href="#elige"],a[href="#inicio"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); $(a.getAttribute('href').slice(1)).scrollIntoView({behavior: reduce ? 'auto' : 'smooth'}); }));
+
+ const io = new IntersectionObserver(es => es.forEach(en => en.target.classList.toggle('in', en.isIntersecting)), {threshold:.35});
+ document.querySelectorAll('.stage,.end').forEach(el => io.observe(el));
+
+ // ---------- cursor ----------
+ const cur = $('cur'); let mx = innerWidth / 2, my = innerHeight / 2, cx = mx, cy = my, nx = 0, ny = 0;
+ addEventListener('pointermove', e => { cur.style.opacity = 1; mx = e.clientX; my = e.clientY; nx = mx / innerWidth - .5; ny = my / innerHeight - .5; cur.classList.toggle('big', !!e.target.closest('a,button')); }, {passive:true});
+
+ // ---------- video ----------
+ const video = $('v'); let vidCab = -1, vidReady = false;
+ video.addEventListener('playing', () => { vidReady = true; });
+ const wantVideo = k => {
+  if (reduce || k < 0 || !CABS[k].vid) { if (vidCab !== -1) { video.pause(); vidCab = -1; vidReady = false; } return; }
+  if (vidCab === k) { if (video.paused) video.play().catch(() => {}); return; }
+  vidCab = k; vidReady = false; video.src = `media/${CABS[k].vid}.mp4`; video.load(); video.play().catch(() => {});
+ };
+
+ // ---------- sonido ambiente procedural (sin archivos) ----------
+ let AC = null, master, layers = {}, birdT, crickT;
+ const sndBtn = $('snd');
+ const noiseBuf = (ctx, brown) => { const b = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = b.getChannelData(0); let last = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; if (brown) { last = (last + .02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; } return b; };
+ const src = (buf) => { const n = AC.createBufferSource(); n.buffer = buf; n.loop = true; n.start(); return n; };
+ const startAudio = () => {
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  master = AC.createGain(); master.gain.value = 0; master.connect(AC.destination);
+  const white = noiseBuf(AC, false), brown = noiseBuf(AC, true);
+  const chain = (node, ...fx) => { let n = node; fx.forEach(f => { n.connect(f); n = f; }); return n; };
+  const filt = (type, f, q) => { const x = AC.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q || .7; return x; };
+  const gain = v => { const g = AC.createGain(); g.gain.value = v; return g; };
+  const lfo = (rate, depth, param) => { const o = AC.createOscillator(); o.frequency.value = rate; const g = gain(depth); o.connect(g); g.connect(param); o.start(); };
+  // capa base: bosque/aire
+  layers.bed = gain(0); chain(src(brown), filt('lowpass', 420), layers.bed).connect(master);
+  // río
+  layers.river = gain(0); const rf = filt('bandpass', 1400, .6); lfo(.31, 380, rf.frequency); chain(src(white), filt('highpass', 300), rf, layers.river).connect(master);
+  // viento de altura
+  layers.wind = gain(0); const wf = filt('bandpass', 520, 4); lfo(.07, 260, wf.frequency); const wg = gain(.8); lfo(.11, .5, wg.gain); chain(src(white), wf, wg, layers.wind).connect(master);
+  // olas
+  layers.sea = gain(0); const sg = gain(.55); lfo(.11, .5, sg.gain); chain(src(brown), filt('lowpass', 900), sg, layers.sea).connect(master);
+  // aves y grillos (eventos)
+  layers.birds = gain(0); layers.birds.connect(master);
+  layers.crick = gain(0); layers.crick.connect(master);
+  const bird = () => {
+   const t = AC.currentTime, base = 2200 + Math.random() * 2400, notes = 2 + (Math.random() * 4 | 0), pan = AC.createStereoPanner ? AC.createStereoPanner() : null;
+   if (pan) { pan.pan.value = Math.random() * 1.6 - .8; pan.connect(layers.birds); }
+   for (let i = 0; i < notes; i++) {
+    const o = AC.createOscillator(), g = gain(0), st = t + i * (.09 + Math.random() * .08), d = .06 + Math.random() * .08;
+    o.type = 'sine'; o.frequency.setValueAtTime(base * (1 + Math.random() * .3), st); o.frequency.exponentialRampToValueAtTime(base * (.6 + Math.random() * .9), st + d);
+    g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(.08, st + .012); g.gain.exponentialRampToValueAtTime(.0005, st + d);
+    o.connect(g); g.connect(pan || layers.birds); o.start(st); o.stop(st + d + .02);
+   }
+   birdT = setTimeout(bird, 900 + Math.random() * 3200);
+  };
+  const crick = () => {
+   const t = AC.currentTime;
+   for (let i = 0; i < 3; i++) { const o = AC.createOscillator(), g = gain(0), st = t + i * .07; o.frequency.value = 4300 + Math.random() * 200; g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(.025, st + .01); g.gain.linearRampToValueAtTime(0, st + .045); o.connect(g); g.connect(layers.crick); o.start(st); o.stop(st + .06); }
+   crickT = setTimeout(crick, 420 + Math.random() * 500);
+  };
+  bird(); crick();
+ };
+ // mezcla por escena: [base, río, viento, mar, aves, grillos]
+ const MIX = [[.5,0,0,0,.5,.6],[.45,0,0,0,1,0],[.3,.55,0,0,.5,0],[.45,.15,0,0,.6,.2],[.2,0,.7,0,0,0],[.15,0,.1,.75,0,0],[.5,0,0,0,.15,1]];
+ const LAY = ['bed','river','wind','sea','birds','crick'];
+ let soundOn = false;
+ sndBtn.addEventListener('click', () => {
+  soundOn = !soundOn;
+  try {
+   if (!AC) startAudio();
+   if (soundOn) AC.resume();
+   master.gain.cancelScheduledValues(AC.currentTime);
+   master.gain.setTargetAtTime(soundOn ? .9 : 0, AC.currentTime, soundOn ? .6 : .2);
+  } catch (e) { soundOn = false; }
+  sndBtn.setAttribute('aria-pressed', soundOn);
+  sndBtn.setAttribute('aria-label', soundOn ? 'Silenciar sonido ambiente' : 'Activar sonido ambiente');
+  $('sndTxt').textContent = soundOn ? 'Sonando' : 'Sonido';
+  document.body.classList.toggle('sound', soundOn);
+ });
+ const sfx = () => { if (!AC || !soundOn) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(1320, t + .12); g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.0005, t + .5); o.connect(g); g.connect(master); o.start(t); o.stop(t + .5); };
+ const mixAudio = v => { if (!AC || !soundOn) return; const a = Math.floor(v), b = Math.min(MIX.length - 1, a + 1), f = v - a; LAY.forEach((l, i) => layers[l].gain.setTargetAtTime(MIX[a][i] * (1 - f) + MIX[b][i] * f, AC.currentTime, .25)); };
+ document.addEventListener('visibilitychange', () => { if (AC && soundOn) document.hidden ? AC.suspend() : AC.resume(); });
+
+ // ---------- WebGL ----------
+ const cv = $('gl');
+ const gl = cv.getContext('webgl', {antialias:false, alpha:false, powerPreference:'high-performance'});
+ const loadImg = src => new Promise(r => { const i = new Image(); i.decoding = 'async'; i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+ let loaded = 0;
+ const bump = () => { loaded++; $('load').style.transform = `scaleX(${loaded / CABS.length})`; };
+ const imgsP = CABS.map(c => loadImg(`img/${c.img}.webp`).then(i => { bump(); return i; }));
+ const lift = () => { $('curtain').classList.add('up'); setTimeout(() => $('inicio').querySelector('.stage').classList.add('in'), reduce ? 0 : 500); };
+
+ const VS = 'attribute vec2 p;varying vec2 vUv;void main(){vUv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+ const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uA,uB,uV;uniform vec2 uRes,uSA,uSB,uSV,uMouse;uniform float uMix,uTime,uFog,uBlur,uCard,uFly,uDark,uDpr,uVA,uVB;uniform vec3 uTint;varying vec2 vUv;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+vec2 cover(vec2 uv,vec2 box,vec2 tex){float rb=box.x/box.y,rt=tex.x/tex.y;vec2 s=rb>rt?vec2(1.,rt/rb):vec2(rb/rt,1.);return (uv-.5)*s+.5;}
+vec3 blur(sampler2D t,vec2 uv,float r){if(r<.001)return texture2D(t,uv).rgb;vec3 c=vec3(0.);for(int i=0;i<10;i++){float a=float(i)*2.39996,d=sqrt(float(i)+.5)/3.2;c+=texture2D(t,uv+vec2(cos(a),sin(a))*d*r).rgb;}return c/10.;}
+float sdBox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+vec3 layer(sampler2D t,vec2 ts,float vw,vec2 disp){
+ float z=1.06+.03*sin(uTime*.05);
+ vec2 buv=(cover(vUv,uRes,ts)-.5)/z+.5+uMouse*.014+disp;
+ float br=uBlur*.02+uCard*.035;
+ vec3 bg=blur(t,buv,br);
+ if(vw>.001){vec2 vb=(cover(vUv,uRes,uSV)-.5)/z+.5+uMouse*.014+disp;bg=mix(bg,blur(uV,vb,br),vw);}
+ bg*=1.-.6*uCard;
+ if(uCard<.001)return bg;
+ vec2 p=vUv*uRes;float h=uRes.y*.74,w=h*.8;if(w>uRes.x*.38){w=uRes.x*.38;h=w/.8;}
+ vec2 hs=vec2(w,h)*.5*(.92+.08*uCard);
+ vec2 c=vec2(uRes.x*.67,uRes.y*.5)+uMouse*vec2(-18.,14.)*uDpr;
+ vec2 q=p-c;float r=22.*uDpr;float d=sdBox(q,hs,r);
+ vec2 cuv=q/(2.*hs)+.5;vec2 iuv=(cover(cuv,hs,ts)-.5)*.95+.5+uMouse*vec2(.012,-.01)+disp*.6;
+ vec3 card=texture2D(t,iuv).rgb;
+ if(vw>.001){vec2 vu=(cover(cuv,hs,uSV)-.5)*.95+.5+uMouse*vec2(.012,-.01)+disp*.6;card=mix(card,texture2D(uV,vu).rgb,vw);}
+ float sh=smoothstep(90.*uDpr,-20.*uDpr,d)*.55;
+ bg*=1.-sh*uCard;
+ float inside=smoothstep(1.5,-1.5,d)*uCard;
+ vec3 col=mix(bg,card,inside);
+ col+=vec3(1.,.9,.7)*smoothstep(1.5*uDpr,0.,abs(d))*.25*uCard;
+ return col;
+}
+void main(){
+ float n=fbm(vUv*3.+vec2(uTime*.04,0.));
+ vec2 dir=vec2(.25,1.)*(n-.5)*.09;
+ vec3 col=layer(uA,uSA,uVA,dir*uMix);
+ if(uMix>.001){
+  vec3 b=layer(uB,uSB,uVB,-dir*(1.-uMix));
+  float edge=uMix*1.5-.25;float val=.62*n+.38*vUv.y;
+  float m=1.-smoothstep(edge-.12,edge+.12,val);
+  col=mix(col,b,m);
+  col+=vec3(1.,.85,.6)*(smoothstep(.1,0.,abs(val-edge))*.18*sin(uMix*3.1416));
+ }
+ float f=fbm(vUv*vec2(2.,3.)+vec2(uTime*.025,uTime*.006));
+ float f2=fbm(vUv*vec2(5.,4.)-vec2(uTime*.04,0.));
+ float mist=smoothstep(.3,.95,f*.65+f2*.35+(1.-vUv.y)*.28);
+ col=mix(col,uTint*(.8+.2*f),mist*uFog*.8);
+ vec3 fl=vec3(0.);
+ for(int L=0;L<2;L++){
+  float sc=(70.+float(L)*50.)*uDpr;
+  vec2 g=vUv*uRes/sc+vec2(float(L)*7.3,uTime*(.04+float(L)*.03));
+  vec2 id=floor(g),fr=fract(g)-.5;float h=hash(id+float(L)*13.);
+  vec2 ps=vec2(sin(uTime*.35+h*20.),cos(uTime*.28+h*13.))*.32;
+  float dd=length(fr-ps);float tw=.5+.5*sin(uTime*(1.5+h*2.)+h*40.);
+  fl+=vec3(1.,.82,.42)*(smoothstep(.07,0.,dd)+smoothstep(.3,0.,dd)*.25)*step(.78,h)*tw;
+ }
+ col+=fl*uFly;
+ col=mix(col,vec3(.02,.05,.035),uDark);
+ vec2 vc=vUv-.5;col*=1.-.55*dot(vc,vc)*1.4;
+ col+=(hash(vUv*uRes+fract(uTime)*91.)-.5)*.045;
+ gl_FragColor=vec4(col,1.);
+}`;
+
+ const fallback = () => {
+  cv.hidden = true; const fb = $('fallback'); fb.hidden = false;
+  return v => { const k = Math.round(v), tex = P[k].tex; fb.style.backgroundImage = `url(img/${CABS[tex].img}.webp)`; fb.style.filter = P[k].card ? 'none' : 'blur(6px) brightness(.6)'; };
+ };
+ let draw;
+ const mk = (type, code) => { const sh = gl.createShader(type); gl.shaderSource(sh, code); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+ try {
+  if (!gl) throw 0;
+  const pr = gl.createProgram(); gl.attachShader(pr, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+  const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
+  const U = {}; ['uA','uB','uV','uRes','uSA','uSB','uSV','uMouse','uMix','uTime','uFog','uBlur','uCard','uFly','uDark','uDpr','uVA','uVB','uTint'].forEach(k => U[k] = gl.getUniformLocation(pr, k));
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  const newTex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([10,20,14,255])); return t; };
+  const tex = CABS.map(() => ({t:newTex(), w:1, h:1}));
+  imgsP.forEach((p, k) => p.then(img => { if (!img) return; gl.bindTexture(gl.TEXTURE_2D, tex[k].t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); tex[k].w = img.naturalWidth; tex[k].h = img.naturalHeight; }));
+  const vtex = newTex();
+  gl.uniform1i(U.uA, 0); gl.uniform1i(U.uB, 1); gl.uniform1i(U.uV, 2);
+  let dpr = 1, W = 0, H = 0;
+  const size = () => { dpr = Math.min(devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.25 : 1.75); W = Math.round(innerWidth * dpr); H = Math.round(innerHeight * dpr); cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); };
+  size(); addEventListener('resize', size);
+  let va = 0, vb = 0;
+  draw = (v, time, m) => {
+   const a = Math.floor(v), b = Math.min(P.length - 1, a + 1); let f = v - a;
+   const L = (k) => P[a][k] * (1 - f) + P[b][k] * f;
+   const ta = P[a].tex, tb = P[b].tex; const same = ta === tb;
+   const portrait = W / H < .9;
+   const vOk = vidReady && video.readyState >= 2;
+   va += ((vOk && ta === vidCab && P[a].card ? 1 : 0) - va) * .08;
+   vb += ((vOk && tb === vidCab && P[b].card && !same ? 1 : 0) - vb) * .08;
+   if (vOk && (va > .001 || vb > .001)) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, vtex); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); } catch (e) {} }
+   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[ta].t);
+   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex[tb].t);
+   gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uSA, tex[ta].w, tex[ta].h); gl.uniform2f(U.uSB, tex[tb].w, tex[tb].h); gl.uniform2f(U.uSV, video.videoWidth || 540, video.videoHeight || 960);
+   gl.uniform2f(U.uMouse, m[0], -m[1]);
+   gl.uniform1f(U.uMix, same ? 0 : f); gl.uniform1f(U.uTime, time); gl.uniform1f(U.uDpr, dpr);
+   gl.uniform1f(U.uFog, L('fog')); gl.uniform1f(U.uBlur, L('blur')); gl.uniform1f(U.uCard, portrait ? 0 : L('card'));
+   gl.uniform1f(U.uFly, reduce ? 0 : L('fly')); gl.uniform1f(U.uDark, L('dark'));
+   gl.uniform1f(U.uVA, same ? Math.max(va, vb) : va); gl.uniform1f(U.uVB, vb);
+   const ti = P[a].tint, tj = P[b].tint; gl.uniform3f(U.uTint, ti[0] * (1 - f) + tj[0] * f, ti[1] * (1 - f) + tj[1] * f, ti[2] * (1 - f) + tj[2] * f);
+   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); draw = fallback(); });
+ } catch (e) { console.warn('WebGL no disponible', e); draw = fallback(); }
+
+ // ---------- bucle ----------
+ let lastK = -1, t0 = performance.now(), sm = [0, 0], running = true;
+ document.addEventListener('visibilitychange', () => { running = !document.hidden; if (running) requestAnimationFrame(loop); });
+ const loop = now => {
+  if (!running) return;
+  const dt = Math.min(.1, (now - (loop.t || now)) / 1000); loop.t = now;
+  s += (target - s) * (reduce ? 1 : 1 - Math.exp(-dt * 5));
+  if (Math.abs(target - s) < .0005) s = target;
+  sm[0] += (nx - sm[0]) * .05; sm[1] += (ny - sm[1]) * .05;
+  cx += (mx - cx) * .18; cy += (my - cy) * .18; cur.style.transform = `translate(${cx}px,${cy}px)`;
+  const k = Math.round(s);
+  if (k !== lastK) { lastK = k; idxLinks.forEach((a, i) => a.classList.toggle('on', i === k)); wantVideo(k >= 1 && k <= CABS.length ? k - 1 : -1); }
+  mixAudio(s);
+  draw(s, reduce ? 0 : (now - t0) / 1000, reduce ? [0, 0] : sm);
+  requestAnimationFrame(loop);
+ };
+ readScroll(); s = target;
+ Promise.race([Promise.all(imgsP.slice(0, 2)), new Promise(r => setTimeout(r, 2500))]).then(() => { requestAnimationFrame(loop); setTimeout(lift, reduce ? 0 : 250); });
+}
+</script>
+</body>
+</html>
