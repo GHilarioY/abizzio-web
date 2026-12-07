@@ -617,8 +617,15 @@ void main(){
  };
  readScroll(); s = target;
  // ---------- formulario inmersivo ----------
- // Enlace de Formspree. Si se deja vacío, el formulario queda en modo vista previa y no guarda respuestas.
- const ENDPOINT = 'https://formspree.io/f/xaeorbgo';
+ // ===== DESTINO DE LAS RESPUESTAS =====
+ // Pega aquí, entre las comillas, la URL de tu Google Apps Script (termina en /exec).
+ // Ejemplo: 'https://script.google.com/macros/s/AKfy.../exec'
+ const SHEET_URL = 'PEGA_AQUI_LA_URL_DE_APPS_SCRIPT';
+ // Formspree solo se usa mientras SHEET_URL no tenga una URL real. Luego puedes dejarlo en ''.
+ const FORMSPREE = 'https://formspree.io/f/xaeorbgo';
+ const SHEET = /^https:\/\/script\.google(usercontent)?\.com\//.test(SHEET_URL) ? SHEET_URL : '';
+ // Si ambos quedan vacíos, el formulario queda en modo vista previa y no guarda respuestas.
+ const ENDPOINT = SHEET || FORMSPREE;
  const PLACES = [
   {v:'Selva alta central (Oxapampa, Villa Rica)', t:'Selva alta central', s:'Oxapampa, Villa Rica', k:0},
   {v:'Selva alta norte (San Martín, Amazonas)', t:'Selva alta norte', s:'San Martín, Amazonas', k:2},
@@ -717,7 +724,15 @@ void main(){
   data.fecha = new Date().toISOString();
   next.disabled = true; next.textContent = 'Enviando...';
   let ok = true, why = '';
-  if (ENDPOINT) {
+  if (SHEET) {
+   try {
+    // Envío como formulario simple (sin cabeceras extra) para evitar el bloqueo CORS de Google.
+    const body = new URLSearchParams(); for (const k in data) if (data[k] !== '' || k === 'cabana') body.append(k, data[k]);
+    const r = await fetch(SHEET, {method:'POST', body});
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    ok = r.ok && j.ok !== false; if (!ok) why = j.error || ('código ' + r.status);
+   } catch (e) { ok = false; why = 'sin conexión'; }
+  } else if (ENDPOINT) {
    try {
     const fd = new FormData(); for (const k in data) if (data[k] !== '' || k === 'cabana') fd.append(k, data[k]); fd.append('_subject', 'Nueva respuesta Abizzio: ' + (data.cabana || ''));
     const r = await fetch(ENDPOINT, {method:'POST', headers:{'Accept':'application/json'}, body:fd}); ok = r.ok;
