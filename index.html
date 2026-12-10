@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<!-- Google Tag Manager (GTM-NGMQ835M) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NGMQ835M"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<!-- Fin Google Tag Manager -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Abizzio · Diseña tu escapada</title>
@@ -228,6 +236,9 @@ body.tripping main,body.tripping .end,body.tripping footer{visibility:hidden}
 </style>
 </head>
 <body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NGMQ835M" height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
+<!-- Fin Google Tag Manager (noscript) -->
 
 <div id="curtain" aria-hidden="true"><div><img src="img/logo-sm.png" alt="" width="96" height="85">ABIZZIO<span class="line"><i id="load"></i></span></div></div>
 <canvas id="gl" aria-hidden="true"></canvas>
@@ -626,6 +637,8 @@ void main(){
  const SHEET = /^https:\/\/script\.google(usercontent)?\.com\//.test(SHEET_URL) ? SHEET_URL : '';
  // Si ambos quedan vacíos, el formulario queda en modo vista previa y no guarda respuestas.
  const ENDPOINT = SHEET || FORMSPREE;
+ // Eventos para Google Tag Manager / GA4 (sin datos personales: nunca nombre, correo ni WhatsApp)
+ const track = (event, params) => { try { (window.dataLayer = window.dataLayer || []).push(Object.assign({event}, params)); } catch (e) {} };
  const PLACES = [
   {v:'Selva alta central (Oxapampa, Villa Rica)', t:'Selva alta central', s:'Oxapampa, Villa Rica', k:0},
   {v:'Selva alta norte (San Martín, Amazonas)', t:'Selva alta norte', s:'San Martín, Amazonas', k:2},
@@ -671,7 +684,7 @@ void main(){
   if (chosen) { const r = f.querySelector(`[name=cabana][value="${chosen}"]`); if (r) r.checked = true; }
   trip.hidden = false; document.body.classList.add('tripping');
   requestAnimationFrame(() => trip.classList.add('open'));
-  bgK = -1; show(qi); setTimeout(() => (qs[qi].querySelector('input') || next).focus({preventScroll:true}), 300);
+  track('formulario_abierto', {paso: qi + 1}); bgK = -1; show(qi); setTimeout(() => (qs[qi].querySelector('input') || next).focus({preventScroll:true}), 300);
  };
  const closeTrip = () => {
   trip.classList.remove('open'); document.body.classList.remove('tripping');
@@ -718,7 +731,7 @@ void main(){
  next.onclick = async () => {
   const m = need[qi](); if (m) { err.textContent = m; return; }
   sfx();
-  if (qi < qs.length - 1) { show(qi + 1); return; }
+  if (qi < qs.length - 1) { track('formulario_paso', {paso: qi + 2, paso_nombre: qs[qi + 1].dataset.name || ''}); show(qi + 1); return; }
   const d = new FormData(f), data = {};
   for (const [k, v] of d.entries()) data[k] = data[k] ? data[k] + '; ' + v : v;
   data.fecha = new Date().toISOString();
@@ -740,8 +753,9 @@ void main(){
    } catch (e) { ok = false; why = 'sin conexión'; }
   }
   next.disabled = false;
-  if (!ok) { next.textContent = 'Enviar mi diseño'; err.textContent = 'No pudimos enviar tus respuestas. Inténtalo otra vez en un momento.' + (why ? ' (Detalle: ' + why + ')' : ''); return; }
+  if (!ok) { track('formulario_error', {detalle: why || 'desconocido'}); next.textContent = 'Enviar mi diseño'; err.textContent = 'No pudimos enviar tus respuestas. Inténtalo otra vez en un momento.' + (why ? ' (Detalle: ' + why + ')' : ''); return; }
   const c = CABS.find(x => x.id === data.cabana) || CABS[0];
+  track('generate_lead', {cabana: data.cabana || '', lugar: data.lugar === 'Otro' ? 'Otro' : String(data.lugar || '').replace(/ \(.*\)/, ''), precio_justo: Number(data.precio_justo) || 0, noches: data.noches || '', con_quien: data.con_quien || '', fundador: data.fundador ? 'si' : 'no', con_contacto: (data.email || data.whatsapp) ? 'si' : 'no', origen: data.origen || '', utm_source: data.utm_source || '', utm_campaign: data.utm_campaign || '', vista_previa: ENDPOINT ? 'no' : 'si'});
   $('tImg').src = `img/${c.img}.webp`; $('tTitle').textContent = 'Cabaña ' + c.id;
   $('tText').textContent = `${data.lugar === 'Otro' && data.lugar_otro ? data.lugar_otro : String(data.lugar).replace(/ \(.*\)/, '')} · ${fmt(data.precio_justo)} por noche · ${data.noches || ''}`;
   $('finMsg').textContent = !ENDPOINT ? 'Vista previa interna: así se verá el cierre. Esta versión no guarda respuestas.' : data.fundador ? 'Ya eres parte de los Fundadores. Te escribiremos cuando tengamos el diseño final.' : 'Con tus respuestas vamos a diseñar la primera cabaña de Abizzio.';
